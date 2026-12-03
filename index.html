@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>जन्मदिन मुबारक पापा!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- THEME TOKENS --- */
+        :root {
+            --primary: #ff4757;
+            --box-color: #ff6b81;
+            --ribbon-color: #ffffff;
+            --bg-gradient: linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-gradient);
+            font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+            touch-action: manipulation;
+        }
+
+        /* --- 3D SCENE SETUP --- */
+        #scene {
+            perspective: 1200px;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #world {
+            transform-style: preserve-3d;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: translateY(10%) rotateX(-15deg) rotateY(-25deg);
+            transition: transform 2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* --- BALLOONS --- */
+        #balloons-container {
+            position: absolute;
+            top: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 50;
+            flex-direction: column;
+            align-items: center;
+            transition: opacity 1s;
+        }
+
+        #balloon-instruction {
+            order: -1;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            margin-bottom: 15px;
+            margin-top: 0;
+            text-align: center;
+            max-width: 88vw;
+            transition: opacity 0.5s;
+        }
+
+        .balloons-row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .balloon {
+            width: 60px;
+            height: 75px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            cursor: pointer;
+            position: relative;
+            box-shadow: inset -10px -10px 20px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s;
+            animation: float 4s ease-in-out infinite alternate;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            width: 2px;
+            height: 50px;
+            background: rgba(255,255,255,0.6);
+            transform: translateX(-50%);
+        }
+
+        .balloon::before {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 10px;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        #b1 { background: radial-gradient(circle at 30% 30%, #ff9a9e, #ff4757); animation-delay: 0s; }
+        #b2 { background: radial-gradient(circle at 30% 30%, #a1c4fd, #1e90ff); animation-delay: -1s; }
+        #b3 { background: radial-gradient(circle at 30% 30%, #f6d365, #ffa502); animation-delay: -2s; }
+
+        .balloon.popped {
+            transform: scale(1.4) translateY(-20px);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(-2deg); }
+            100% { transform: translateY(-15px) rotate(2deg); }
+        }
+
+        /* --- GIFT BOX --- */
+        #gift-box {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            transform-style: preserve-3d;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .face {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background-color: var(--box-color);
+            border: 1px solid rgba(0,0,0,0.05);
+            background-image:
+                linear-gradient(to right, transparent 42%, var(--ribbon-color) 42%, var(--ribbon-color) 58%, transparent 58%),
+                linear-gradient(to bottom, transparent 42%, var(--ribbon-color) 42%, var(--ribbon-color) 58%, transparent 58%);
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.15);
+            backface-visibility: inherit;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 1.5s ease-in-out;
+        }
+
+        #gift-box.fade-out .face {
+            opacity: 0;
+        }
+
+        .face.front  { transform: translateZ(100px); }
+        .face.back   { transform: rotateY(180deg) translateZ(100px); }
+        .face.left   { transform: rotateY(-90deg) translateZ(100px); }
+        .face.right  { transform: rotateY(90deg) translateZ(100px); }
+        .face.bottom { transform: rotateX(-90deg) translateZ(100px); background-image: none; }
+
+        .face.lid {
+            transform-origin: top;
+            transform: translateZ(-100px) rotateX(90deg);
+            transition: transform 1.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 1.5s ease-in-out;
+        }
+
+        .face.lid::after {
+            content: '🎀';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 70px;
+            filter: drop-shadow(0 6px 6px rgba(0,0,0,0.3));
+        }
+
+        .face.bottom::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0) 70%);
+            opacity: 0;
+            transition: opacity 1s 0.5s;
+            transform: translateZ(1px);
+        }
+
+        #gift-box.open .face.lid {
+            transform: translateZ(-100px) rotateX(210deg);
+        }
+
+        #gift-box.open .face.bottom::after {
+            opacity: 1;
+        }
+
+        /* --- 3D BOOK (Proportioned for 3:4 portrait photos + message) --- */
+        #book {
+            position: absolute;
+            width: 252px;
+            height: 360px;
+            transform-style: preserve-3d;
+            transform: translateY(20px) translateZ(0px) scale(0.25) rotateX(15deg);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        #book.visible-inside {
+            opacity: 1;
+        }
+
+        #book.emerge {
+            animation: liftAndPresent 2.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            pointer-events: auto;
+        }
+
+        @keyframes liftAndPresent {
+            0% {
+                transform: translateY(20px) translateZ(0px) scale(0.25) rotateX(15deg);
+            }
+            40% {
+                transform: translateY(-160px) translateZ(20px) scale(0.6) rotateX(0deg);
+            }
+            100% {
+                transform: translateY(-10px) translateZ(40px) scale(1) rotateX(8deg);
+            }
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #fffafa;
+            border-radius: 4px 12px 12px 4px;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+            cursor: pointer;
+            box-shadow: inset 5px 0 20px rgba(0,0,0,0.05), 2px 2px 8px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 14px 14px 12px 14px;
+            box-sizing: border-box;
+            text-align: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .page > * {
+            backface-visibility: hidden;
+            transition: opacity 0.3s;
+        }
+
+        .page.flipped > * {
+            opacity: 0;
+        }
+
+        .page.flipped {
+            transform: rotateY(-175deg);
+            box-shadow: inset -5px 0 20px rgba(0,0,0,0.05), -2px 2px 8px rgba(0,0,0,0.15);
+            border-radius: 12px 4px 4px 12px;
+        }
+
+        .page.cover {
+            background: #8b0000;
+            color: #fff;
+            border-radius: 4px 15px 15px 4px;
+            border: 2px solid #5a0000;
+            background-image: linear-gradient(145deg, #8b0000, #5a0000);
+        }
+
+        .page.cover h1 {
+            font-family: 'Noto Sans Devanagari', 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 1.85rem;
+            line-height: 1.3;
+            margin: 0 0 18px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+        }
+
+        .page.cover .hint {
+            font-size: 0.92rem;
+            color: #ffffff;
+            font-weight: 600;
+            opacity: 0.95;
+            position: absolute;
+            bottom: 22px;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.6);
+            animation: pulse 2s infinite;
+        }
+
+        /* --- POLAROID PHOTO FRAME (Adjusted for 3:4 portrait photos) --- */
+        .photo-frame {
+            background: #fff;
+            padding: 5px 5px 14px 5px;
+            box-sizing: border-box;
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.18);
+            margin-bottom: 10px;
+            width: 142px; /* 132px inner width x 176px height = exact 3:4 portrait */
+            max-width: 64%;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        /* Slightly more compact frame on final page so the close button fits comfortably */
+        .page.p3 .photo-frame {
+            width: 132px;
+            margin-bottom: 8px;
+        }
+
+        .photo-frame::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%) rotate(2deg);
+            width: 40px;
+            height: 12px;
+            background: rgba(255,255,255,0.75);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            z-index: 2;
+        }
+
+        .photo-frame img {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 4;
+            object-fit: cover;
+            object-position: center;
+            border: 1px solid #eee;
+            background-color: #f0f0f0;
+        }
+
+        .page.p1 .photo-frame { transform: rotate(-2.5deg); }
+        .page.p2 .photo-frame { transform: rotate(2deg); }
+        .page.p3 .photo-frame { transform: rotate(-1.5deg); }
+
+        .page p {
+            font-size: 0.76rem;
+            color: #444;
+            line-height: 1.48;
+            margin: 4px 0;
+            overflow-wrap: break-word;
+        }
+
+        #close-book-btn {
+            margin-top: 8px;
+            padding: 7px 16px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 0.78rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 71, 87, 0.4);
+            transition: transform 0.2s, background 0.2s;
+            flex-shrink: 0;
+        }
+
+        #close-book-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        /* --- RESPONSIVE ADJUSTMENT FOR COMPACT SCREENS --- */
+        @media (max-height: 620px) {
+            #book {
+                width: 232px;
+                height: 332px;
+            }
+            .photo-frame {
+                width: 126px;
+            }
+            .page.p3 .photo-frame {
+                width: 118px;
+            }
+            .page p {
+                font-size: 0.72rem;
+                line-height: 1.4;
+            }
+        }
+
+        /* --- POPUP OVERLAY --- */
+        #popup-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        #popup-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-content {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 36px 28px;
+            border-radius: 20px;
+            text-align: center;
+            transform: scale(0.8) translateY(20px);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.5);
+            max-width: 90%;
+            width: 320px;
+            box-sizing: border-box;
+        }
+
+        #popup-overlay.active .popup-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .popup-content h2 {
+            font-family: 'Noto Sans Devanagari', 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 1.9rem;
+            line-height: 1.25;
+            color: #ff4757;
+            margin: 0 0 12px 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .popup-content p {
+            color: #555;
+            font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            margin-bottom: 24px;
+        }
+
+        .popup-close-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 30px;
+            font-family: 'Noto Sans Devanagari', 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .popup-close-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="scene">
+
+  <!-- Interactive Balloons -->
+  <div id="balloons-container">
+    <div class="balloons-row">
+        <div class="balloon" id="b1" aria-label="गुब्बारा 1"></div>
+        <div class="balloon" id="b2" aria-label="गुब्बारा 2"></div>
+        <div class="balloon" id="b3" aria-label="गुब्बारा 3"></div>
+    </div>
+    <p id="balloon-instruction">🎈 पापा, गुब्बारों पर टैप करके उन्हें फोड़िए और अपना तोहफ़ा खोलिए!</p>
+  </div>
+
+  <!-- 3D Gift Box & Birthday Flipbook -->
+  <div id="world">
+
+    <div id="gift-box">
+      <div class="face front"></div>
+      <div class="face back"></div>
+      <div class="face left"></div>
+      <div class="face right"></div>
+      <div class="face bottom"></div>
+      <div class="face lid"></div>
+    </div>
+
+    <div id="book">
+      <!-- Book Cover -->
+      <div class="page cover" style="z-index: 4;">
+        <h1>प्यारे पापा के लिए!</h1>
+        <p class="hint">खोलने के लिए टैप करें</p>
+      </div>
+
+      <!-- Page 1: Gratitude & Guidance -->
+      <div class="page p1" style="z-index: 3;">
+        <div class="photo-frame">
+            <img src="./image_1.jpg" alt="पापा के साथ याद 1" data-label="तस्वीर 1 (3:4)">
+        </div>
+        <p>पापा, आपने हमेशा मेरी उँगली थामकर मुझे सही राह दिखाई है। आपके साथ बिताया हर पल मेरी सबसे अनमोल दौलत है...</p>
+      </div>
+
+      <!-- Page 2: Strength & Blessings -->
+      <div class="page p2" style="z-index: 2;">
+        <div class="photo-frame">
+            <img src="./image_2.jpg" alt="पापा के साथ याद 2" data-label="तस्वीर 2 (3:4)">
+        </div>
+        <p>आपकी मेहनत, आपका प्यार और आपकी छाया ही मेरी सबसे बड़ी ताक़त है। ईश्वर आपको हमेशा स्वस्थ और खुश रखे...</p>
+      </div>
+
+      <!-- Page 3: Birthday Wish & Close Button -->
+      <div class="page p3" style="z-index: 1;">
+        <div class="photo-frame">
+            <img src="./image_3.jpg" alt="पापा के साथ याद 3" data-label="तस्वीर 3 (3:4)">
+        </div>
+        <p>आप दुनिया के सबसे अच्छे पापा हैं। आने वाला हर साल आपके जीवन में ढेरों ख़ुशियाँ लाए। जन्मदिन की हार्दिक शुभकामनाएँ पापा!</p>
+        <button id="close-book-btn" type="button">किताब बंद करें</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Final Celebration Popup -->
+<div id="popup-overlay">
+    <div class="popup-content">
+        <h2>जन्मदिन मुबारक पापा! ❤️</h2>
+        <p>आपका आशीर्वाद और मुस्कान हमेशा यूँ ही बनी रहे। आप सदैव स्वस्थ, सुखी और खुशहाल रहें!</p>
+        <button class="popup-close-btn" id="close-popup" type="button">बंद करें</button>
+    </div>
+</div>
+
+<script>
+    /**
+     * Generates a clean 3:4 portrait SVG placeholder when a local image file
+     * (e.g., ./image_1.jpg) is not yet available.
+     * @param {HTMLImageElement} imgEl - Target image element.
+     */
+    function applyPortraitFallback(imgEl) {
+        try {
+            if (!imgEl || imgEl.dataset.fallbackApplied === 'true') return;
+            imgEl.dataset.fallbackApplied = 'true';
+            const label = imgEl.dataset.label || 'Photo (3:4)';
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+                    <rect width="300" height="400" fill="#f3f4f6"/>
+                    <rect x="14" y="14" width="272" height="372" fill="none" stroke="#d1d5db" stroke-width="2" stroke-dasharray="8 6" rx="8"/>
+                    <text x="50%" y="50%" dy=".35em" fill="#6b7280" font-family="Noto Sans Devanagari, sans-serif" font-size="22" text-anchor="middle">${label}</text>
+                </svg>
+            `.trim();
+            imgEl.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        } catch (err) {
+            console.error('Fallback image render error:', err);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            let poppedCount = 0;
+            const balloons = document.querySelectorAll('.balloon');
+            const balloonsContainer = document.getElementById('balloons-container');
+            const instruction = document.getElementById('balloon-instruction');
+            const box = document.getElementById('gift-box');
+            const book = document.getElementById('book');
+            const world = document.getElementById('world');
+            const pages = document.querySelectorAll('.page');
+            const closeBtn = document.getElementById('close-book-btn');
+            const popupOverlay = document.getElementById('popup-overlay');
+            const closePopupBtn = document.getElementById('close-popup');
+            const photoImages = document.querySelectorAll('.photo-frame img');
+
+            // Ensure every photo frame gracefully falls back to a 3:4 placeholder if local files are missing
+            photoImages.forEach(img => {
+                img.addEventListener('error', () => applyPortraitFallback(img));
+                if (img.complete && img.naturalWidth === 0) {
+                    applyPortraitFallback(img);
+                }
+            });
+
+            // Pop balloons to trigger gift box opening
+            balloons.forEach(balloon => {
+                balloon.addEventListener('click', function() {
+                    if (this.classList.contains('popped')) return;
+
+                    this.classList.add('popped');
+                    poppedCount++;
+
+                    if (poppedCount === balloons.length) {
+                        instruction.style.opacity = '0';
+                        setTimeout(openGiftAndRevealBook, 500);
+                    }
+                });
+            });
+
+            /**
+             * Animates the gift box lid opening and lifts the 3D birthday book into focus.
+             */
+            function openGiftAndRevealBook() {
+                box.classList.add('open');
+                world.style.transform = 'translateY(10%) rotateX(-5deg) rotateY(0deg) translateZ(80px)';
+
+                setTimeout(() => {
+                    book.classList.add('visible-inside');
+                    balloonsContainer.style.opacity = '0';
+                }, 600);
+
+                setTimeout(() => {
+                    book.classList.add('emerge');
+                    box.style.transform = 'translateZ(-150px) translateY(50px)';
+                    box.classList.add('fade-out');
+                    box.style.pointerEvents = 'none';
+                    world.style.transform = 'translateY(0%) rotateX(0deg) rotateY(0deg) translateZ(150px)';
+                }, 1300);
+            }
+
+            // Page flipping logic for the cover and interior pages
+            let flippedCount = 0;
+            pages.forEach((page, index) => {
+                if (index < pages.length - 1) {
+                    page.addEventListener('click', function() {
+                        const isFlipped = this.classList.contains('flipped');
+
+                        if (!isFlipped) {
+                            this.classList.add('flipped');
+                            flippedCount++;
+                            this.style.transform = `rotateY(-175deg) translateZ(${-flippedCount * 2}px)`;
+                        } else {
+                            this.classList.remove('flipped');
+                            flippedCount--;
+                            this.style.transform = '';
+                        }
+                    });
+                }
+            });
+
+            // Close book and display final birthday wish popup
+            closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+
+                pages.forEach(p => {
+                    p.classList.remove('flipped');
+                    p.style.transform = '';
+                });
+                flippedCount = 0;
+
+                setTimeout(() => {
+                    popupOverlay.classList.add('active');
+                }, 800);
+            });
+
+            closePopupBtn.addEventListener('click', () => {
+                popupOverlay.classList.remove('active');
+            });
+        } catch (err) {
+            console.error('Birthday app initialization error:', err);
+        }
+    });
+</script>
+</body>
+</html>
